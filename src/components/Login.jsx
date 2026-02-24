@@ -1,19 +1,35 @@
 import { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { apiLogin } from '../services/api'
 import './Login.css'
 
 export default function Login() {
+    const navigate = useNavigate()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [success, setSuccess] = useState('')
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault()
+        setError('')
+        setSuccess('')
         setIsLoading(true)
-        setTimeout(() => {
-            alert(`Logged in with: ${email}`)
+
+        try {
+            const data = await apiLogin(email, password)
+            setSuccess(`Welcome back, ${data.user.name}! Redirecting…`)
+            // Store token in localStorage as well (optional — cookie is also set)
+            localStorage.setItem('token', data.token)
+            localStorage.setItem('user', JSON.stringify(data.user))
+            setTimeout(() => navigate('/dashboard'), 1200)
+        } catch (err) {
+            setError(err.message)
+        } finally {
             setIsLoading(false)
-        }, 1500)
+        }
     }
 
     return (
@@ -40,6 +56,10 @@ export default function Login() {
 
                 <h1 className="login-title">Welcome Back</h1>
                 <p className="login-subtitle">Sign in to continue to your account</p>
+
+                {/* Error / Success banners */}
+                {error && <div className="alert alert-error">{error}</div>}
+                {success && <div className="alert alert-success">{success}</div>}
 
                 <form onSubmit={handleSubmit} className="login-form">
                     {/* Email Field */}
@@ -110,7 +130,7 @@ export default function Login() {
                     </div>
 
                     {/* Submit */}
-                    <button type="submit" className="login-btn" disabled={isLoading}>
+                    <button type="submit" id="login-submit-btn" className="login-btn" disabled={isLoading}>
                         {isLoading ? (
                             <span className="spinner"></span>
                         ) : (
@@ -148,7 +168,7 @@ export default function Login() {
 
                 {/* Sign up link */}
                 <p className="signup-text">
-                    Don't have an account? <a href="#">Sign up</a>
+                    Don't have an account? <Link to="/register">Sign up</Link>
                 </p>
             </div>
         </div>
